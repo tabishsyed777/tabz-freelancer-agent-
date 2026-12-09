@@ -1,0 +1,175 @@
+{
+  "weekly_goal": "Weekly Goal: 2 jobs, ~15 hrs, \u2265$180 income (floor: $120)",
+  "scores": [
+    {
+      "job_id": "job_1",
+      "title": "Job 1: Need 10 blog posts (800 words eac",
+      "fit": 7,
+      "pay": 7,
+      "risk": 6,
+      "est_hours": 16.0,
+      "effective_rate": 9.38,
+      "flags": [
+        "Vague brief - missing details"
+      ],
+      "scam_risk": false
+    },
+    {
+      "job_id": "job_2",
+      "title": "Job 2: Clean a messy Excel sheet with 5,",
+      "fit": 10,
+      "pay": 3,
+      "risk": 6,
+      "est_hours": 2.5,
+      "effective_rate": 16.0,
+      "flags": [
+        "Vague brief - missing details",
+        "Tight deadline",
+        "Low budget"
+      ],
+      "scam_risk": false
+    },
+    {
+      "job_id": "job_3",
+      "title": "Job 3: Build a 1-page landing page for m",
+      "fit": 8,
+      "pay": 4,
+      "risk": 6,
+      "est_hours": 5.0,
+      "effective_rate": 12.0,
+      "flags": [
+        "Vague brief - missing details"
+      ],
+      "scam_risk": false
+    }
+  ],
+  "decisions": [
+    {
+      "job_id": "job_1",
+      "go": false,
+      "reason": "Rate $9.4/hr too close to floor for 16hr job (burnout risk)",
+      "suggested_price": 192.0
+    },
+    {
+      "job_id": "job_2",
+      "go": true,
+      "reason": "GO: strong skill fit, fits schedule, comfortable margin",
+      "suggested_price": null
+    },
+    {
+      "job_id": "job_3",
+      "go": true,
+      "reason": "GO: strong skill fit, fits schedule",
+      "suggested_price": null
+    }
+  ],
+  "proposals": [
+    {
+      "job_id": "job_2",
+      "content": "Hi, I can clean your sheet today \u2014 remove duplicates, standardize dates/formatting, fix formulas, and return a tidy file. I work in Excel daily (Python/pandas for heavy lifts).\n\nPlan: 1) Quick audit, 2) De-dupe & normalize, 3) Validate counts, 4) Deliver clean .xlsx.\n\nPrice: $40 flat. Timeline: 24\u201348 hrs from your go-ahead.\n\nPlease share a sample so I can confirm scope. Thanks!",
+      "questions": [
+        "Can you share a 20-row sample so I can see the exact issues?",
+        "Should I delete or flag rows with missing critical fields?"
+      ],
+      "word_count": 62
+    },
+    {
+      "job_id": "job_3",
+      "content": "Hi, I'll build a clean, mobile-friendly one-page site \u2014 HTML/CSS/JS, no framework bloat, loads fast. Includes hero, menu/grid, about, contact form (Formspree), and your photos.\n\nPlan: 1) Clarify sections & copy, 2) Build & share staging link, 3) Two tweak rounds, 4) Hand off code + deploy guide.\n\nPrice: $60 flat. Timeline: 3\u20134 days after I receive content.\n\nDo you have copy/images ready? Best, [Your Name]",
+      "questions": [
+        "Do you have final copy and images, or should I use placeholders?",
+        "Is a static HTML/CSS/JS page fine, or do you need a CMS?"
+      ],
+      "word_count": 66
+    }
+  ],
+  "task_plans": [],
+  "delivery_qa": [],
+  "client_outcomes": {
+    "job_2": {
+      "job_title": "Job 2: Clean a messy Excel sheet with 5,000 rows, remove duplicates, fix formatting. Budget $40. Deadline 2 days.",
+      "scenarios": {
+        "A_won_kickoff": "Thanks! I'll start {when}. Quick confirm: (1) {file_needed}, (2) {deadline_confirmed}, (3) {scope_question}. I'll update you by {date}.",
+        "B_no_reply_48h": "Hi, just floating this to the top of your inbox. Let me know if you'd like to proceed or have questions. No pressure either way.",
+        "B_no_reply_5d": "Haven't heard back, so I'll close this for now. If timing changes, I'm around. Best of luck!",
+        "C_lost_rejected": "Thanks for letting me know. One quick question \u2014 what would have made this a stronger fit? Helps me improve. Wish you the best.",
+        "D_accept": "Can do at ${price} with same scope. Let me know.",
+        "D_counter": "Can do ${price} if we {scope_reduction}.",
+        "D_decline": "Appreciate the ask. ${price} is my floor for this scope. Happy to trim deliverables if that helps.",
+        "E_scope_creep": "Happy to add that! It's outside current scope, so I'd quote ${price} extra and {days} days. Let me know if you want to proceed.",
+        "F_revision_r1": "Updated per your notes \u2014 {link}. Let me know if further tweaks needed.",
+        "F_revision_r2": "Second round done \u2014 {link}. This completes included revisions. Further changes at ${rate}/hr.",
+        "F_vague_feedback": "Want to nail this. Could you point to 3 specific things to change (e.g., 'header font larger', 'button color #xxx')?",
+        "G_client_approves": "Great! Final files: {link}. Payment release appreciated. A quick review on the platform helps a lot. Let me know if you need anything else.",
+        "H_changes_after_approval": "That's a new task \u2014 I'd quote ${price} and {days} days. Want me to send a quick proposal?",
+        "I_late_payment_3d": "Hi, just checking on the payment for {job}. Let me know if there's an issue on your end.",
+        "I_late_payment_7d": "Payment is 7 days overdue. Please release or let me know the timeline. Per platform terms, I may need to open a dispute if unresolved.",
+        "J_silent_day3": "Delivered on {date}. Let me know if you need tweaks.",
+        "J_silent_day7": "No feedback yet \u2014 assuming all good. Platform auto-releases in {days} days. Ping me if anything.",
+        "K_refund_dispute": "Sorry to hear that. Can you list the specific issues? I'll fix them at no charge. Let's keep communication on the platform per policy.",
+        "L_scam_risky": "I only work through the platform with milestone protection. I don't share personal docs or accept off-platform payment. If that works, let's proceed.",
+        "M_deadline_tight": "That timeline is tight for quality work. I can do it in {realistic_days} days or add a 25% rush fee for {tight_days} days. Your call.",
+        "N_missed_deadline": "Sorry \u2014 I've hit a snag and need {extra_time}. New delivery: {new_date}. I'll make it right."
+      }
+    },
+    "job_3": {
+      "job_title": "Job 3: Build a 1-page landing page for my bakery. Budget $60. Deadline 5 days.",
+      "scenarios": {
+        "A_won_kickoff": "Thanks! I'll start {when}. Quick confirm: (1) {file_needed}, (2) {deadline_confirmed}, (3) {scope_question}. I'll update you by {date}.",
+        "B_no_reply_48h": "Hi, just floating this to the top of your inbox. Let me know if you'd like to proceed or have questions. No pressure either way.",
+        "B_no_reply_5d": "Haven't heard back, so I'll close this for now. If timing changes, I'm around. Best of luck!",
+        "C_lost_rejected": "Thanks for letting me know. One quick question \u2014 what would have made this a stronger fit? Helps me improve. Wish you the best.",
+        "D_accept": "Can do at ${price} with same scope. Let me know.",
+        "D_counter": "Can do ${price} if we {scope_reduction}.",
+        "D_decline": "Appreciate the ask. ${price} is my floor for this scope. Happy to trim deliverables if that helps.",
+        "E_scope_creep": "Happy to add that! It's outside current scope, so I'd quote ${price} extra and {days} days. Let me know if you want to proceed.",
+        "F_revision_r1": "Updated per your notes \u2014 {link}. Let me know if further tweaks needed.",
+        "F_revision_r2": "Second round done \u2014 {link}. This completes included revisions. Further changes at ${rate}/hr.",
+        "F_vague_feedback": "Want to nail this. Could you point to 3 specific things to change (e.g., 'header font larger', 'button color #xxx')?",
+        "G_client_approves": "Great! Final files: {link}. Payment release appreciated. A quick review on the platform helps a lot. Let me know if you need anything else.",
+        "H_changes_after_approval": "That's a new task \u2014 I'd quote ${price} and {days} days. Want me to send a quick proposal?",
+        "I_late_payment_3d": "Hi, just checking on the payment for {job}. Let me know if there's an issue on your end.",
+        "I_late_payment_7d": "Payment is 7 days overdue. Please release or let me know the timeline. Per platform terms, I may need to open a dispute if unresolved.",
+        "J_silent_day3": "Delivered on {date}. Let me know if you need tweaks.",
+        "J_silent_day7": "No feedback yet \u2014 assuming all good. Platform auto-releases in {days} days. Ping me if anything.",
+        "K_refund_dispute": "Sorry to hear that. Can you list the specific issues? I'll fix them at no charge. Let's keep communication on the platform per policy.",
+        "L_scam_risky": "I only work through the platform with milestone protection. I don't share personal docs or accept off-platform payment. If that works, let's proceed.",
+        "M_deadline_tight": "That timeline is tight for quality work. I can do it in {realistic_days} days or add a 25% rush fee for {tight_days} days. Your call.",
+        "N_missed_deadline": "Sorry \u2014 I've hit a snag and need {extra_time}. New delivery: {new_date}. I'll make it right."
+      }
+    }
+  },
+  "finance": {
+    "per_job": [],
+    "weekly_total": {
+      "hours": 0,
+      "income": 0,
+      "avg_rate": 0,
+      "jobs_completed": 0
+    }
+  },
+  "weekly_report": {
+    "jobs_completed": 0,
+    "total_hours": 0,
+    "total_income": 0,
+    "avg_effective_rate": 0,
+    "what_worked": [
+      "No completed jobs this week"
+    ],
+    "what_failed": [
+      "No failed jobs"
+    ],
+    "changes_next_week": [
+      "Pitch blog packages at $0.10+/word to meet rate floor"
+    ],
+    "proposals_to_send": 10,
+    "monthly_projection": 400
+  },
+  "next_actions": [
+    "Send the proposals to clients on your platform",
+    "When clients reply, use the playbook messages (copy-paste ready)",
+    "Start work only after: file received + scope confirmed + milestone funded",
+    "Track hours in a simple spreadsheet (job, date, task, hours)",
+    "After each job closes: log actual hours, final pay, client rating, one lesson"
+  ]
+}

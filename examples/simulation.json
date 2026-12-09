@@ -1,0 +1,322 @@
+{
+  "weekly_goal": "Weekly Goal: 2 jobs, ~15 hrs, \u2265$180 income (floor: $120)",
+  "scores": [
+    {
+      "job_id": "job_1",
+      "title": "Job 1: Need 10 blog posts (800 words eac",
+      "fit": 7,
+      "pay": 7,
+      "risk": 6,
+      "est_hours": 16.0,
+      "effective_rate": 9.38,
+      "flags": [
+        "Vague brief - missing details"
+      ],
+      "scam_risk": false
+    },
+    {
+      "job_id": "job_2",
+      "title": "Job 2: Clean a messy Excel sheet with 5,",
+      "fit": 10,
+      "pay": 3,
+      "risk": 6,
+      "est_hours": 2.5,
+      "effective_rate": 16.0,
+      "flags": [
+        "Vague brief - missing details",
+        "Tight deadline",
+        "Low budget"
+      ],
+      "scam_risk": false
+    },
+    {
+      "job_id": "job_3",
+      "title": "Job 3: Build a 1-page landing page for m",
+      "fit": 8,
+      "pay": 4,
+      "risk": 6,
+      "est_hours": 5.0,
+      "effective_rate": 12.0,
+      "flags": [
+        "Vague brief - missing details"
+      ],
+      "scam_risk": false
+    }
+  ],
+  "decisions": [
+    {
+      "job_id": "job_1",
+      "go": false,
+      "reason": "Rate $9.4/hr too close to floor for 16hr job (burnout risk)",
+      "suggested_price": 192.0
+    },
+    {
+      "job_id": "job_2",
+      "go": true,
+      "reason": "GO: strong skill fit, fits schedule, comfortable margin",
+      "suggested_price": null
+    },
+    {
+      "job_id": "job_3",
+      "go": true,
+      "reason": "GO: strong skill fit, fits schedule",
+      "suggested_price": null
+    }
+  ],
+  "proposals": [
+    {
+      "job_id": "job_2",
+      "content": "Hi, I can clean your sheet today \u2014 remove duplicates, standardize dates/formatting, fix formulas, and return a tidy file. I work in Excel daily (Python/pandas for heavy lifts).\n\nPlan: 1) Quick audit, 2) De-dupe & normalize, 3) Validate counts, 4) Deliver clean .xlsx.\n\nPrice: $40 flat. Timeline: 24\u201348 hrs from your go-ahead.\n\nPlease share a sample so I can confirm scope. Thanks!",
+      "questions": [
+        "Can you share a 20-row sample so I can see the exact issues?",
+        "Should I delete or flag rows with missing critical fields?"
+      ],
+      "word_count": 62
+    },
+    {
+      "job_id": "job_3",
+      "content": "Hi, I'll build a clean, mobile-friendly one-page site \u2014 HTML/CSS/JS, no framework bloat, loads fast. Includes hero, menu/grid, about, contact form (Formspree), and your photos.\n\nPlan: 1) Clarify sections & copy, 2) Build & share staging link, 3) Two tweak rounds, 4) Hand off code + deploy guide.\n\nPrice: $60 flat. Timeline: 3\u20134 days after I receive content.\n\nDo you have copy/images ready? Best, [Your Name]",
+      "questions": [
+        "Do you have final copy and images, or should I use placeholders?",
+        "Is a static HTML/CSS/JS page fine, or do you need a CMS?"
+      ],
+      "word_count": 66
+    }
+  ],
+  "task_plans": [
+    {
+      "job_id": "job_2",
+      "tasks": [
+        {
+          "id": "job_2-1",
+          "description": "Receive file & audit sample",
+          "est_hours": 0.25,
+          "deadline": "2026-12-09T13:04:50.758060"
+        },
+        {
+          "id": "job_2-2",
+          "description": "Remove exact duplicates",
+          "est_hours": 0.5,
+          "deadline": "2026-12-09T15:04:50.758060"
+        },
+        {
+          "id": "job_2-3",
+          "description": "Standardize date formats",
+          "est_hours": 0.5,
+          "deadline": "2026-12-09T17:04:50.758060"
+        },
+        {
+          "id": "job_2-4",
+          "description": "Normalize text (case, trim)",
+          "est_hours": 0.5,
+          "deadline": "2026-12-09T19:04:50.758060"
+        },
+        {
+          "id": "job_2-5",
+          "description": "Flag rows with missing data",
+          "est_hours": 0.25,
+          "deadline": "2026-12-10T13:04:50.758060"
+        },
+        {
+          "id": "job_2-6",
+          "description": "Validate totals & deliver files",
+          "est_hours": 0.5,
+          "deadline": "2026-12-10T15:04:50.758060"
+        }
+      ]
+    },
+    {
+      "job_id": "job_3",
+      "tasks": [
+        {
+          "id": "job_3-1",
+          "description": "Collect copy, images, brand colors",
+          "est_hours": 0.5,
+          "deadline": "2026-12-10T11:04:50.758083"
+        },
+        {
+          "id": "job_3-2",
+          "description": "Wireframe sections (mobile-first)",
+          "est_hours": 0.5,
+          "deadline": "2026-12-10T15:04:50.758083"
+        },
+        {
+          "id": "job_3-3",
+          "description": "Build HTML/CSS/JS (hero, menu, about, contact)",
+          "est_hours": 2.5,
+          "deadline": "2026-12-12T11:04:50.758083"
+        },
+        {
+          "id": "job_3-4",
+          "description": "Deploy to staging (Netlify/Vercel)",
+          "est_hours": 0.5,
+          "deadline": "2026-12-12T15:04:50.758083"
+        },
+        {
+          "id": "job_3-5",
+          "description": "Round 1 revisions",
+          "est_hours": 0.5,
+          "deadline": "2026-12-13T11:04:50.758083"
+        },
+        {
+          "id": "job_3-6",
+          "description": "Round 2 revisions & final hand-off",
+          "est_hours": 0.5,
+          "deadline": "2026-12-14T11:04:50.758083"
+        }
+      ]
+    }
+  ],
+  "delivery_qa": [
+    {
+      "job_id": "job_2",
+      "title": "Job 2: Clean a messy Excel sheet with 5,000 rows, ",
+      "delivery": "**Excel Cleaning Complete**\n\n**Cleaning Rules Applied:**\n1. Removed exact duplicate rows (kept first occurrence)\n2. Standardized all dates to ISO format (YYYY-MM-DD)\n3. Normalized text columns to Titl...",
+      "hours_spent": 2.5,
+      "qa_passed": true,
+      "qa_notes": [
+        "Row counts verified"
+      ],
+      "revisions": [],
+      "final_status": "approved"
+    },
+    {
+      "job_id": "job_3",
+      "title": "Job 3: Build a 1-page landing page for my bakery. ",
+      "delivery": "**Landing Page Delivered**\n\n**Features:**\n- Single-file HTML (no build step, deploys anywhere)\n- Mobile-first responsive design (CSS Grid + clamp())\n- Semantic HTML5, accessible form with Formspree in...",
+      "hours_spent": 5.0,
+      "qa_passed": true,
+      "qa_notes": [
+        "Single-file static site delivered"
+      ],
+      "revisions": [],
+      "final_status": "approved"
+    }
+  ],
+  "client_outcomes": [
+    {
+      "reason": "Rate $9.4/hr too close to floor for 16hr job (burnout risk)",
+      "job_id": "job_1",
+      "outcome": "NO-GO"
+    },
+    {
+      "job_id": "job_2",
+      "outcome": "WON_DIRECT",
+      "summary": "Client accepted $40. Delivered in 2.5hrs. Paid in full.",
+      "client_messages": [
+        {
+          "from_client": true,
+          "content": "Sounds good. File attached. Need it by Friday EOD. Let me know if anything's unclear."
+        },
+        {
+          "from_client": false,
+          "content": "Got it, thanks. I'll start now and deliver by Friday EOD. Two quick confirmations: (1) Should I delete rows with missing emails or move them to a separate sheet? (2) Any specific date format you prefer, or is ISO (YYYY-MM-DD) fine?"
+        },
+        {
+          "from_client": true,
+          "content": "Move missing emails to separate sheet. ISO format is perfect."
+        },
+        {
+          "from_client": true,
+          "content": "Looks perfect. Clean file is exactly what I needed. Releasing payment now. Thanks!"
+        },
+        {
+          "from_client": false,
+          "content": "Great to hear! Payment received \u2014 thank you. If you need any other sheets cleaned or want a macro/template for future files, just let me know. Would appreciate a quick review on the platform if you have a moment."
+        }
+      ],
+      "final_rate": 16.0,
+      "verdict": "WORTH IT"
+    },
+    {
+      "job_id": "job_3",
+      "outcome": "WON_NEGOTIATED",
+      "summary": "Client negotiated $51 (from $60). Delivered with 1 revision. Paid.",
+      "client_messages": [
+        {
+          "from_client": true,
+          "content": "I like your approach. Budget is tight at $51 \u2014 can you do it for that? I have all materials ready."
+        },
+        {
+          "from_client": false,
+          "content": "I can do $51 if scope stays exactly as proposed: single static page (HTML/CSS/JS), your copy/images, contact form via Formspree, 2 tweak rounds, deployed to Netlify. No CMS, no animations, no extra pages. Does that work?"
+        },
+        {
+          "from_client": true,
+          "content": "Yes, that works. Files attached. Let's go."
+        },
+        {
+          "from_client": true,
+          "content": "Looks great. One tweak: can the header background be a soft cream instead of white?"
+        },
+        {
+          "from_client": false,
+          "content": "Done \u2014 updated deliverable: [link]. Let me know if anything else."
+        },
+        {
+          "from_client": true,
+          "content": "Perfect. Approving now."
+        },
+        {
+          "from_client": false,
+          "content": "Thanks! Final files attached. Payment released \u2014 appreciated. Quick review would help. Happy to work together again."
+        }
+      ],
+      "final_rate": 10.2,
+      "verdict": "WORTH IT"
+    }
+  ],
+  "finance": {
+    "per_job": [
+      {
+        "job_id": "job_2",
+        "title": "Job 2: Clean a messy Excel sheet with 5,",
+        "budget": 40.0,
+        "hours": 2.5,
+        "effective_rate": 16.0,
+        "profit": 40.0,
+        "verdict": "WORTH IT"
+      },
+      {
+        "job_id": "job_3",
+        "title": "Job 3: Build a 1-page landing page for m",
+        "budget": 51.0,
+        "hours": 5.0,
+        "effective_rate": 10.2,
+        "profit": 51.0,
+        "verdict": "WORTH IT"
+      }
+    ],
+    "weekly_total": {
+      "hours": 7.5,
+      "income": 91.0,
+      "avg_rate": 12.13,
+      "jobs_completed": 2
+    }
+  },
+  "weekly_report": {
+    "jobs_completed": 2,
+    "total_hours": 7.5,
+    "total_income": 91.0,
+    "avg_effective_rate": 12.13,
+    "what_worked": [
+      "Job 2: Clean a messy Excel she: $40 @ $16/hr",
+      "Job 3: Build a 1-page landing : $51 @ $10/hr"
+    ],
+    "what_failed": [
+      "No failed jobs"
+    ],
+    "changes_next_week": [
+      "Pitch blog packages at $0.10+/word to meet rate floor"
+    ],
+    "proposals_to_send": 8,
+    "monthly_projection": 364.0
+  },
+  "next_actions": [
+    "Review the simulated client outcomes and earnings",
+    "Use proposals as templates for real job applications",
+    "Track actual hours vs estimates to calibrate rates",
+    "Send 8-10 proposals next week targeting Excel + landing pages",
+    "Raise landing page minimum to $100 for better margins"
+  ]
+}

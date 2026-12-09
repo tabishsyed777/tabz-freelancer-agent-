@@ -2,7 +2,12 @@
 
 Freelancer Agency helps a freelancer decide which briefs to pursue, draft a proposal, and estimate what the work would pay. Eight rule-based Python agents share one job record as it moves from a brief to a decision. You can rehearse the full lifecycle in simulation or prepare proposals and client messages for work you manage yourself.
 
-**Source availability.** The public repository at commit `a7ef442` contains the README and MIT license. The file guide, commands, and test results below describe the reviewed source distribution. To run the examples, start in the directory containing `pyproject.toml`, `freelancer_agency/`, and `tests/`.
+Clone the repository and run the commands below from its root.
+
+```bash
+git clone https://github.com/tabishsyed777/tabz-freelancer-agent-.git
+cd tabz-freelancer-agent-
+```
 
 ## Try the default briefs
 
@@ -82,7 +87,7 @@ The orchestrator makes the distinction between **a proposal worth sending** and 
 | `freelancer_agency/models.py` | Defines job and profile dataclasses, status and risk enums, brief parsing, and records for scoring, delivery, QA, finance, and reporting. |
 | `freelancer_agency/agents.py` | Implements the eight agents, their rules and templates, and the real-mode client playbook. |
 | `freelancer_agency/orchestrator.py` | Assigns job IDs across batches, coordinates both modes, selects simulated outcomes, and assembles reports. |
-| `freelancer_agency/*.py,cover` | Six generated coverage annotations, one for each Python module. Edit the corresponding `.py` file when changing behavior. |
+| `examples/simulation.json`, `examples/real.json` | Default CLI exports showing simulated earnings and real-mode zero actuals. |
 | `tests/__init__.py` | Defines the shared project root used by the tests. The eight test modules are listed below. |
 | `TEST_RESULTS_SUMMARY.md` | Historical report from the earlier 108-test suite, including its coverage breakdown. |
 
