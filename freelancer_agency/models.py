@@ -1,9 +1,22 @@
 """Core data models for the Freelancer Agency."""
-from dataclasses import dataclass, field
-from enum import Enum
-from typing import Optional, List, Dict, Any
-from datetime import datetime, timedelta
+
+import re
 import uuid
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import Enum
+from typing import Optional
+
+# A money amount may be written with a leading symbol/code or a trailing code.
+# Bare numbers are deliberately NOT parsed: "5,000 rows" must never become a budget.
+_CURRENCY_BEFORE = r"(?:USD|INR|EUR|GBP|Rs\.?|₹|\$|€|£)"
+_CURRENCY_AFTER = r"(?:USD|INR|EUR|GBP)"
+_AMOUNT = r"\d[\d,]*(?:\.\d+)?"
+_BUDGET_RE = re.compile(
+    rf"{_CURRENCY_BEFORE}\s?(?P<before>{_AMOUNT})|(?P<after>{_AMOUNT})\s?{_CURRENCY_AFTER}",
+    re.IGNORECASE,
+)
+_DEADLINE_RE = re.compile(r"(\d+)\s*(day|week|hour)s?\b", re.IGNORECASE)
 
 
 class JobStatus(Enum):
@@ -27,8 +40,8 @@ class JobRisk(Enum):
 
 @dataclass
 class Profile:
-    skills: List[str]
-    services: List[str]
+    skills: list[str]
+    services: list[str]
     hours_per_week: int
     min_hourly_rate: float
     tone: str = "simple, clear, professional English"
@@ -44,31 +57,42 @@ class JobBrief:
     client_message: str = ""
     raw_text: str = ""
 
+    @property
+    def dedupe_key(self) -> str:
+        """Normalised text used to recognise the same brief submitted twice."""
+        return " ".join(self.raw_text.lower().split())
+
     @classmethod
     def from_text(cls, text: str, job_id: Optional[str] = None) -> "JobBrief":
         """Parse a job brief from raw text."""
-        lines = text.strip().split('\n')
-        title = lines[0] if lines else "Untitled Job"
+        lines = text.strip().split("\n")
+        title = lines[0].strip() if lines and lines[0].strip() else "Untitled Job"
         description = "\n".join(lines[1:]) if len(lines) > 1 else ""
-        
-        # Try to extract budget and deadline
+
         budget = 0.0
-        deadline_days = 7
-        import re
-        budget_match = re.search(r'\$(\d+(?:,\d{3})*(?:\.\d+)?)', text)
+        budget_match = _BUDGET_RE.search(text)
         if budget_match:
-            budget = float(budget_match.group(1).replace(",", ""))
-        deadline_match = re.search(r'(\d+)\s*days?', text, re.IGNORECASE)
+            raw_amount = budget_match.group("before") or budget_match.group("after")
+            budget = float(raw_amount.replace(",", ""))
+
+        deadline_days = 7
+        deadline_match = _DEADLINE_RE.search(text)
         if deadline_match:
-            deadline_days = int(deadline_match.group(1))
-        
+            value = int(deadline_match.group(1))
+            unit = deadline_match.group(2).lower()
+            if unit == "hour":
+                value = -(-value // 24)  # ceil, so 48 hours -> 2 days
+            elif unit == "week":
+                value = value * 7
+            deadline_days = max(1, value)
+
         return cls(
             id=job_id or str(uuid.uuid4())[:8],
             title=title,
             description=description,
             budget=budget,
             deadline_days=deadline_days,
-            raw_text=text
+            raw_text=text,
         )
 
 
@@ -80,8 +104,9 @@ class JobScore:
     risk: int  # 1-10
     est_hours: float
     effective_rate: float
-    flags: List[str] = field(default_factory=list)
+    flags: list[str] = field(default_factory=list)
     is_scam_risk: bool = False
+    scam_indicators: list[str] = field(default_factory=list)
 
     @property
     def avg_score(self) -> float:
@@ -100,7 +125,7 @@ class CEODecision:
 class Proposal:
     job_id: str
     content: str
-    clarifying_questions: List[str]
+    clarifying_questions: list[str]
     word_count: int
 
 
@@ -119,7 +144,7 @@ class Task:
 class Delivery:
     job_id: str
     content: str
-    files: Dict[str, str] = field(default_factory=dict)
+    files: dict[str, str] = field(default_factory=dict)
     hours_spent: float = 0.0
     notes: str = ""
 
@@ -128,7 +153,7 @@ class Delivery:
 class QAResult:
     job_id: str
     passed: bool
-    notes: List[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
     revision_number: int = 0
 
 
@@ -158,11 +183,11 @@ class Job:
     score: Optional[JobScore] = None
     decision: Optional[CEODecision] = None
     proposal: Optional[Proposal] = None
-    tasks: List[Task] = field(default_factory=list)
+    tasks: list[Task] = field(default_factory=list)
     delivery: Optional[Delivery] = None
     qa_result: Optional[QAResult] = None
     finance: Optional[FinanceEntry] = None
-    client_messages: List[ClientMessage] = field(default_factory=list)
+    client_messages: list[ClientMessage] = field(default_factory=list)
     status: JobStatus = JobStatus.SCOUTED
     revision_count: int = 0
     created_at: datetime = field(default_factory=datetime.now)
@@ -176,8 +201,8 @@ class WeeklyReport:
     total_hours: float
     total_income: float
     avg_effective_rate: float
-    what_worked: List[str]
-    what_failed: List[str]
-    changes_next_week: List[str]
+    what_worked: list[str]
+    what_failed: list[str]
+    changes_next_week: list[str]
     proposals_to_send: int
     monthly_projection: float

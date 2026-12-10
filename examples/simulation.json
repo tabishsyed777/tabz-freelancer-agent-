@@ -66,12 +66,12 @@
   "proposals": [
     {
       "job_id": "job_2",
-      "content": "Hi, I can clean your sheet today \u2014 remove duplicates, standardize dates/formatting, fix formulas, and return a tidy file. I work in Excel daily (Python/pandas for heavy lifts).\n\nPlan: 1) Quick audit, 2) De-dupe & normalize, 3) Validate counts, 4) Deliver clean .xlsx.\n\nPrice: $40 flat. Timeline: 24\u201348 hrs from your go-ahead.\n\nPlease share a sample so I can confirm scope. Thanks!",
+      "content": "Hi, I can clean your spreadsheet (5,000 rows) \u2014 remove duplicates, standardize dates and formatting, fix formulas, and return a tidy file (Excel formulas, plus a script for the heavy passes).\n\nPlan: 1) Quick audit, 2) De-dupe & normalize, 3) Validate counts, 4) Deliver clean .xlsx.\n\nPrice: $40 flat. Timeline: 24\u201348 hours from your go-ahead.\n\nPlease share a 20-row sample so I can confirm scope. Thanks!",
       "questions": [
         "Can you share a 20-row sample so I can see the exact issues?",
         "Should I delete or flag rows with missing critical fields?"
       ],
-      "word_count": 62
+      "word_count": 66
     },
     {
       "job_id": "job_3",
@@ -91,37 +91,37 @@
           "id": "job_2-1",
           "description": "Receive file & audit sample",
           "est_hours": 0.25,
-          "deadline": "2026-12-09T13:04:50.758060"
+          "deadline": "2026-12-10T21:41:18.671994"
         },
         {
           "id": "job_2-2",
           "description": "Remove exact duplicates",
           "est_hours": 0.5,
-          "deadline": "2026-12-09T15:04:50.758060"
+          "deadline": "2026-12-11T07:17:18.671994"
         },
         {
           "id": "job_2-3",
           "description": "Standardize date formats",
           "est_hours": 0.5,
-          "deadline": "2026-12-09T17:04:50.758060"
+          "deadline": "2026-12-11T16:53:18.671994"
         },
         {
           "id": "job_2-4",
           "description": "Normalize text (case, trim)",
           "est_hours": 0.5,
-          "deadline": "2026-12-09T19:04:50.758060"
+          "deadline": "2026-12-12T02:29:18.671994"
         },
         {
           "id": "job_2-5",
           "description": "Flag rows with missing data",
           "est_hours": 0.25,
-          "deadline": "2026-12-10T13:04:50.758060"
+          "deadline": "2026-12-12T07:17:18.671994"
         },
         {
           "id": "job_2-6",
           "description": "Validate totals & deliver files",
           "est_hours": 0.5,
-          "deadline": "2026-12-10T15:04:50.758060"
+          "deadline": "2026-12-12T16:53:18.671994"
         }
       ]
     },
@@ -132,37 +132,37 @@
           "id": "job_3-1",
           "description": "Collect copy, images, brand colors",
           "est_hours": 0.5,
-          "deadline": "2026-12-10T11:04:50.758083"
+          "deadline": "2026-12-11T04:53:18.672047"
         },
         {
           "id": "job_3-2",
           "description": "Wireframe sections (mobile-first)",
           "est_hours": 0.5,
-          "deadline": "2026-12-10T15:04:50.758083"
+          "deadline": "2026-12-11T16:53:18.672047"
         },
         {
           "id": "job_3-3",
           "description": "Build HTML/CSS/JS (hero, menu, about, contact)",
           "est_hours": 2.5,
-          "deadline": "2026-12-12T11:04:50.758083"
+          "deadline": "2026-12-14T04:53:18.672047"
         },
         {
           "id": "job_3-4",
           "description": "Deploy to staging (Netlify/Vercel)",
           "est_hours": 0.5,
-          "deadline": "2026-12-12T15:04:50.758083"
+          "deadline": "2026-12-14T16:53:18.672047"
         },
         {
           "id": "job_3-5",
           "description": "Round 1 revisions",
           "est_hours": 0.5,
-          "deadline": "2026-12-13T11:04:50.758083"
+          "deadline": "2026-12-15T04:53:18.672047"
         },
         {
           "id": "job_3-6",
           "description": "Round 2 revisions & final hand-off",
           "est_hours": 0.5,
-          "deadline": "2026-12-14T11:04:50.758083"
+          "deadline": "2026-12-15T16:53:18.672047"
         }
       ]
     }
@@ -175,7 +175,7 @@
       "hours_spent": 2.5,
       "qa_passed": true,
       "qa_notes": [
-        "Row counts verified"
+        "Row count matches the brief (5,000)"
       ],
       "revisions": [],
       "final_status": "approved"
@@ -187,7 +187,7 @@
       "hours_spent": 5.0,
       "qa_passed": true,
       "qa_notes": [
-        "Single-file static site delivered"
+        "HTML structure, viewport and form verified"
       ],
       "revisions": [],
       "final_status": "approved"

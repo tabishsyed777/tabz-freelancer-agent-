@@ -1,5 +1,8 @@
 """Main entry point for the Freelancer Agency package."""
+
+import sys
+
 from .cli import main
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

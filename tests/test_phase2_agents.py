@@ -1,16 +1,33 @@
 """Phase 2: Unit Tests for Each Agent"""
-import pytest
-from datetime import datetime
-from freelancer_agency.models import Profile, JobBrief, Job, JobScore, CEODecision, JobStatus, Delivery
-from freelancer_agency.agents import (
-    CEOAgent, JobScoutAgent, ProposalWriterAgent, ManagerAgent,
-    DeliveryAgent, QAReviewerAgent, FinanceAgent, DirectorAgent
-)
 
+from datetime import datetime
+
+import pytest
+
+from freelancer_agency.agents import (
+    CEOAgent,
+    DeliveryAgent,
+    DirectorAgent,
+    FinanceAgent,
+    JobScoutAgent,
+    ManagerAgent,
+    ProposalWriterAgent,
+    QAReviewerAgent,
+)
+from freelancer_agency.models import (
+    CEODecision,
+    Delivery,
+    Job,
+    JobBrief,
+    JobScore,
+    JobStatus,
+    Profile,
+)
 
 # ============================================================
 # FIXTURES
 # ============================================================
+
 
 @pytest.fixture
 def default_profile():
@@ -19,22 +36,30 @@ def default_profile():
         services=["blog writing", "Excel data cleaning", "simple landing pages"],
         hours_per_week=15,
         min_hourly_rate=8.0,
-        tone="simple, clear, professional English"
+        tone="simple, clear, professional English",
     )
 
 
 @pytest.fixture
 def sample_jobs():
     return [
-        JobBrief.from_text("Clean messy Excel 5000 rows, remove duplicates, fix formatting. Budget $40. Deadline 2 days.", "job_1"),
-        JobBrief.from_text("Build 1-page landing page for bakery. Budget $60. Deadline 5 days.", "job_2"),
-        JobBrief.from_text("Write 10 blog posts 800 words each on fitness. Budget $150. Deadline 7 days.", "job_3"),
+        JobBrief.from_text(
+            "Clean messy Excel 5000 rows, remove duplicates, fix formatting. Budget $40. Deadline 2 days.",
+            "job_1",
+        ),
+        JobBrief.from_text(
+            "Build 1-page landing page for bakery. Budget $60. Deadline 5 days.", "job_2"
+        ),
+        JobBrief.from_text(
+            "Write 10 blog posts 800 words each on fitness. Budget $150. Deadline 7 days.", "job_3"
+        ),
     ]
 
 
 # ============================================================
 # CEO AGENT TESTS
 # ============================================================
+
 
 class TestCEOAgent:
     """Tests for CEO Agent"""
@@ -46,9 +71,9 @@ class TestCEOAgent:
         brief = JobBrief.from_text("Test job. Budget $40. Deadline 1 days.", "test_1")
         # Manually set score with low effective rate
         from freelancer_agency.models import JobScore
+
         score = JobScore(
-            job_id=brief.id, fit=8, pay=3, risk=3,
-            est_hours=8.0, effective_rate=5.0, flags=[]
+            job_id=brief.id, fit=8, pay=3, risk=3, est_hours=8.0, effective_rate=5.0, flags=[]
         )
         job = Job(brief=brief, score=score)
         decision = ceo._decide(job, ceo._calculate_weekly_goal())
@@ -56,32 +81,79 @@ class TestCEOAgent:
         assert "below" in decision.reason.lower() or "floor" in decision.reason.lower()
 
     def test_boundary_at_floor(self, default_profile):
-        """Job paying exactly at floor - test boundary."""
+        """Exactly at the floor: GO for a short job, NO-GO when it eats the week."""
         ceo = CEOAgent(default_profile)
-        brief = JobBrief.from_text("Test job. Budget $80. Deadline 1 days.", "test_2")
-        from freelancer_agency.models import JobScore
-        # Exactly at floor: $80 / 10hrs = $8/hr
-        score = JobScore(
-            job_id=brief.id, fit=8, pay=5, risk=3,
-            est_hours=10.0, effective_rate=8.0, flags=[]
+        goal = ceo._calculate_weekly_goal()
+        brief = JobBrief.from_text("Test job. Budget $16. Deadline 1 days.", "test_2")
+
+        short_job = Job(
+            brief=brief,
+            score=JobScore(
+                job_id=brief.id,
+                fit=8,
+                pay=5,
+                risk=3,
+                est_hours=2.0,
+                effective_rate=8.0,
+                flags=[],
+            ),
         )
-        job = Job(brief=brief, score=score)
+        short_decision = ceo._decide(short_job, goal)
+        assert short_decision.go is True, short_decision.reason
+
+        long_job = Job(
+            brief=brief,
+            score=JobScore(
+                job_id=brief.id,
+                fit=8,
+                pay=5,
+                risk=3,
+                est_hours=10.0,
+                effective_rate=8.0,
+                flags=[],
+            ),
+        )
+        long_decision = ceo._decide(long_job, goal)
+        assert long_decision.go is False
+        assert "too close" in long_decision.reason.lower()
+
+    def test_scam_flag_blocks_approval(self, default_profile):
+        """A flagged brief is rejected even when the numbers look excellent."""
+        ceo = CEOAgent(default_profile)
+        brief = JobBrief.from_text(
+            "Send your SSN and bank account for a detailed, specific onboarding "
+            "with clear milestones. Budget $500. Deadline 30 days.",
+            "scam_gate",
+        )
+        job = Job(
+            brief=brief,
+            score=JobScore(
+                job_id=brief.id,
+                fit=9,
+                pay=9,
+                risk=3,
+                est_hours=4.0,
+                effective_rate=125.0,
+                flags=[],
+                is_scam_risk=True,
+                scam_indicators=["ssn", "bank account"],
+            ),
+        )
         decision = ceo._decide(job, ceo._calculate_weekly_goal())
-        # At exact floor should be GO (not below)
-        # Note: The "too close for high hours" rule may still reject
-        # This test documents the behavior
-        print(f"Boundary test: go={decision.go}, reason={decision.reason}")
+        assert decision.go is False
+        assert "scam" in decision.reason.lower()
+        assert "ssn" in decision.reason.lower()
 
     def test_high_hours_close_to_floor_rejected(self, default_profile):
         """Job just above floor but with high hours triggers 'too close' rule."""
         ceo = CEOAgent(default_profile)
         brief = JobBrief.from_text("Test job. Budget $200. Deadline 10 days.", "test_3")
         from freelancer_agency.models import JobScore
+
         # $200 / 20hrs = $10/hr, floor=$8, but 20hrs > 7.5 (half of 15)
         # and $10 < $12 (1.5 * floor) -> should be rejected
         score = JobScore(
-            job_id=brief.id, fit=8, pay=5, risk=3,
-            est_hours=20.0, effective_rate=10.0, flags=[]
+            job_id=brief.id, fit=8, pay=5, risk=3, est_hours=20.0, effective_rate=10.0, flags=[]
         )
         job = Job(brief=brief, score=score)
         decision = ceo._decide(job, ceo._calculate_weekly_goal())
@@ -93,9 +165,9 @@ class TestCEOAgent:
         ceo = CEOAgent(default_profile)
         brief = JobBrief.from_text("Test job. Budget $40. Deadline 1 days.", "test_4")
         from freelancer_agency.models import JobScore
+
         score = JobScore(
-            job_id=brief.id, fit=8, pay=3, risk=3,
-            est_hours=8.0, effective_rate=5.0, flags=[]
+            job_id=brief.id, fit=8, pay=3, risk=3, est_hours=8.0, effective_rate=5.0, flags=[]
         )
         job = Job(brief=brief, score=score)
         decision = ceo._decide(job, ceo._calculate_weekly_goal())
@@ -131,6 +203,7 @@ class TestCEOAgent:
 # ============================================================
 # JOB SCOUT AGENT TESTS
 # ============================================================
+
 
 class TestJobScoutAgent:
     """Tests for Job Scout Agent"""
@@ -170,33 +243,48 @@ class TestJobScoutAgent:
     def test_scam_flags_upfront_payment(self, default_profile):
         """Scam: asks for upfront payment."""
         scout = JobScoutAgent(default_profile)
-        brief = JobBrief.from_text("Job requires upfront payment of $50. Budget $100. Deadline 3 days.", "scam_1")
+        brief = JobBrief.from_text(
+            "Job requires upfront payment of $50. Budget $100. Deadline 3 days.", "scam_1"
+        )
         score = scout._score_job(brief)
         assert score.is_scam_risk is True
 
     def test_scam_flags_personal_documents(self, default_profile):
         """Scam: asks for personal documents or ID."""
         scout = JobScoutAgent(default_profile)
-        brief = JobBrief.from_text("Please send your SSN and government ID. Budget $200. Deadline 2 days.", "scam_2")
+        brief = JobBrief.from_text(
+            "Please send your SSN and government ID. Budget $200. Deadline 2 days.", "scam_2"
+        )
         score = scout._score_job(brief)
         assert score.is_scam_risk is True
 
     def test_scam_flags_off_platform(self, default_profile):
         """Scam: asks to move off-platform (WhatsApp/Telegram)."""
         scout = JobScoutAgent(default_profile)
-        brief = JobBrief.from_text("Contact me on WhatsApp or Telegram. Budget $300. Deadline 5 days.", "scam_3")
+        brief = JobBrief.from_text(
+            "Contact me on WhatsApp or Telegram. Budget $300. Deadline 5 days.", "scam_3"
+        )
         score = scout._score_job(brief)
         assert score.is_scam_risk is True
 
-    def test_scam_flags_unrealistic_pay(self, default_profile):
-        """Scam: unrealistic pay ($500 for 10 minutes)."""
+    def test_unrealistic_pay_is_flagged(self, default_profile):
+        """Pay far above the profile's rate raises an explicit warning flag."""
         scout = JobScoutAgent(default_profile)
-        brief = JobBrief.from_text("Easy task, $500 for 10 minutes work. Budget $500. Deadline 1 day.", "scam_4")
+        brief = JobBrief.from_text("Easy task for $5000. Budget $5000. Deadline 1 day.", "scam_4")
         score = scout._score_job(brief)
-        # The unrealistic pay detection is in _check_scam - let's see if it catches this
-        # Actually the current implementation checks for specific phrases
-        # This test documents the current behavior
-        print(f"Unrealistic pay test: is_scam={score.is_scam_risk}, flags={score.flags}")
+        assert any("unusually high rate" in flag.lower() for flag in score.flags), score.flags
+
+    def test_enormous_budget_is_flagged_even_when_detailed(self, default_profile):
+        """A six-figure budget is flagged on its own, not only because of vagueness."""
+        scout = JobScoutAgent(default_profile)
+        brief = JobBrief.from_text(
+            "This is a detailed, specific task with clear deliverables and milestones "
+            "described below. Budget $1000000. Deadline 30 days.",
+            "huge_1",
+        )
+        score = scout._score_job(brief)
+        assert any("suspicious budget" in flag.lower() for flag in score.flags), score.flags
+        assert score.risk >= 5
 
     def test_normal_jobs_not_flagged(self, default_profile):
         """Normal jobs must NOT be flagged as scams (test 5 normal jobs)."""
@@ -216,24 +304,32 @@ class TestJobScoutAgent:
     def test_vague_brief_flagged(self, default_profile):
         """Vague brief must be flagged."""
         scout = JobScoutAgent(default_profile)
-        brief = JobBrief.from_text("Need something done cheap. Budget $5. Deadline 1 day.", "vague_1")
+        brief = JobBrief.from_text(
+            "Need something done cheap. Budget $5. Deadline 1 day.", "vague_1"
+        )
         score = scout._score_job(brief)
         assert any("vague" in f.lower() for f in score.flags), f"Vague not flagged: {score.flags}"
 
     def test_tight_deadline_flagged(self, default_profile):
         """Tight deadline (large work, 1 day) must be flagged."""
         scout = JobScoutAgent(default_profile)
-        brief = JobBrief.from_text("Clean 100000 rows Excel. Budget $500. Deadline 1 day.", "tight_1")
+        brief = JobBrief.from_text(
+            "Clean 100000 rows Excel. Budget $500. Deadline 1 day.", "tight_1"
+        )
         score = scout._score_job(brief)
-        assert any("tight" in f.lower() or "deadline" in f.lower() for f in score.flags), \
-            f"Tight deadline not flagged: {score.flags}"
+        assert any(
+            "tight" in f.lower() or "deadline" in f.lower() for f in score.flags
+        ), f"Tight deadline not flagged: {score.flags}"
 
     def test_skill_mismatch_low_fit(self, default_profile):
         """Job needing skills not in profile gets low fit score."""
         scout = JobScoutAgent(default_profile)
         # Profile has: Python, basic web dev, content writing, data entry, Excel
         # React/Redux not in profile
-        brief = JobBrief.from_text("Complex React app with Redux and TypeScript. Budget $500. Deadline 30 days.", "mismatch_1")
+        brief = JobBrief.from_text(
+            "Complex React app with Redux and TypeScript. Budget $500. Deadline 30 days.",
+            "mismatch_1",
+        )
         score = scout._score_job(brief)
         # Should have lower fit because React/Redux not in skills
         assert score.fit <= 7, f"Fit too high for skill mismatch: {score.fit}"
@@ -249,10 +345,14 @@ class TestJobScoutAgent:
         # Landing page
         brief2 = JobBrief.from_text("Build landing page. Budget $60. Deadline 5 days.", "est_2")
         score2 = scout._score_job(brief2)
-        assert 2.0 <= score2.est_hours <= 20.0, f"Landing page hours unreasonable: {score2.est_hours}"
+        assert (
+            2.0 <= score2.est_hours <= 20.0
+        ), f"Landing page hours unreasonable: {score2.est_hours}"
 
         # Blog posts - 10 posts * 800 words = 8000 words / 500 = 16 hours
-        brief3 = JobBrief.from_text("Write 10 blog posts 800 words each. Budget $150. Deadline 7 days.", "est_3")
+        brief3 = JobBrief.from_text(
+            "Write 10 blog posts 800 words each. Budget $150. Deadline 7 days.", "est_3"
+        )
         score3 = scout._score_job(brief3)
         assert 10.0 <= score3.est_hours <= 30.0, f"Blog hours unreasonable: {score3.est_hours}"
 
@@ -260,6 +360,7 @@ class TestJobScoutAgent:
 # ============================================================
 # PROPOSAL WRITER AGENT TESTS
 # ============================================================
+
 
 class TestProposalWriterAgent:
     """Tests for Proposal Writer Agent"""
@@ -283,15 +384,25 @@ class TestProposalWriterAgent:
             job.decision = CEODecision(job_id=job.brief.id, go=True, reason="test")
         proposals = writer.run(jobs)
         forbidden_phrases = [
-            "years of experience", "years experience", "certified", "certification",
-            "worked with", "my clients", "past clients", "portfolio includes",
-            "helped companies", "served clients", "track record", "proven track"
+            "years of experience",
+            "years experience",
+            "certified",
+            "certification",
+            "worked with",
+            "my clients",
+            "past clients",
+            "portfolio includes",
+            "helped companies",
+            "served clients",
+            "track record",
+            "proven track",
         ]
         for job_id, prop in proposals.items():
             content_lower = prop.content.lower()
             for phrase in forbidden_phrases:
-                assert phrase not in content_lower, \
-                    f"Job {job_id}: Found forbidden phrase '{phrase}' in proposal"
+                assert (
+                    phrase not in content_lower
+                ), f"Job {job_id}: Found forbidden phrase '{phrase}' in proposal"
 
     def test_no_generic_filler(self, default_profile, sample_jobs):
         """No generic filler lines."""
@@ -301,16 +412,22 @@ class TestProposalWriterAgent:
             job.decision = CEODecision(job_id=job.brief.id, go=True, reason="test")
         proposals = writer.run(jobs)
         forbidden = [
-            "hard-working professional", "hardworking professional",
-            "dear sir", "dear madam", "to whom it may concern",
-            "i am the best", "best candidate", "perfect fit",
-            "i would love to", "passionate about", "dedicated to"
+            "hard-working professional",
+            "hardworking professional",
+            "dear sir",
+            "dear madam",
+            "to whom it may concern",
+            "i am the best",
+            "best candidate",
+            "perfect fit",
+            "i would love to",
+            "passionate about",
+            "dedicated to",
         ]
         for job_id, prop in proposals.items():
             content_lower = prop.content.lower()
             for phrase in forbidden:
-                assert phrase not in content_lower, \
-                    f"Job {job_id}: Found generic filler '{phrase}'"
+                assert phrase not in content_lower, f"Job {job_id}: Found generic filler '{phrase}'"
 
     def test_proposal_includes_price_timeline_plan(self, default_profile, sample_jobs):
         """Proposal includes price, timeline, and a plan."""
@@ -324,11 +441,13 @@ class TestProposalWriterAgent:
             # Check for price indicator ($)
             assert "$" in content, f"Job {job_id}: No price in proposal"
             # Check for timeline (days or hours)
-            assert any(w in content.lower() for w in ["day", "hour", "week", "timeline"]), \
-                f"Job {job_id}: No timeline in proposal"
+            assert any(
+                w in content.lower() for w in ["day", "hour", "week", "timeline"]
+            ), f"Job {job_id}: No timeline in proposal"
             # Check for plan (numbered steps or "plan")
-            assert any(w in content.lower() for w in ["plan", "1)", "2)", "step", "phase"]), \
-                f"Job {job_id}: No plan in proposal"
+            assert any(
+                w in content.lower() for w in ["plan", "1)", "2)", "step", "phase"]
+            ), f"Job {job_id}: No plan in proposal"
 
     def test_clarifying_questions_for_vague_briefs(self, default_profile):
         """Clarifying questions produced for vague briefs (exactly 2)."""
@@ -338,8 +457,9 @@ class TestProposalWriterAgent:
         job.decision = CEODecision(job_id=brief.id, go=True, reason="test")
         proposals = writer.run([job])
         prop = proposals[brief.id]
-        assert len(prop.clarifying_questions) == 2, \
-            f"Expected 2 questions, got {len(prop.clarifying_questions)}: {prop.clarifying_questions}"
+        assert (
+            len(prop.clarifying_questions) == 2
+        ), f"Expected 2 questions, got {len(prop.clarifying_questions)}: {prop.clarifying_questions}"
 
     def test_different_jobs_different_proposals(self, default_profile, sample_jobs):
         """Two different jobs must give clearly different proposals."""
@@ -351,13 +471,22 @@ class TestProposalWriterAgent:
         content1 = proposals[jobs[0].brief.id].content
         content2 = proposals[jobs[1].brief.id].content
         # They should be different - check key differentiating terms
-        assert "excel" in content1.lower() or "duplicate" in content1.lower() or "sheet" in content1.lower()
-        assert "landing" in content2.lower() or "html" in content2.lower() or "page" in content2.lower()
+        assert (
+            "excel" in content1.lower()
+            or "duplicate" in content1.lower()
+            or "sheet" in content1.lower()
+        )
+        assert (
+            "landing" in content2.lower()
+            or "html" in content2.lower()
+            or "page" in content2.lower()
+        )
 
 
 # ============================================================
 # MANAGER AGENT TESTS
 # ============================================================
+
 
 class TestManagerAgent:
     """Tests for Manager Agent"""
@@ -391,31 +520,36 @@ class TestManagerAgent:
             total_task_hours = sum(t.est_hours for t in tasks)
             scout_hours = job.score.est_hours
             # Allow some variance (manager may add buffer tasks)
-            assert abs(total_task_hours - scout_hours) <= max(2.0, scout_hours * 0.5), \
-                f"Job {job.brief.id}: Task hours {total_task_hours} vs scout {scout_hours}"
+            assert abs(total_task_hours - scout_hours) <= max(
+                2.0, scout_hours * 0.5
+            ), f"Job {job.brief.id}: Task hours {total_task_hours} vs scout {scout_hours}"
 
     def test_task_deadlines_fit_job_deadline(self, default_profile):
         """Test a 2-day job: no task may land after day 2."""
         manager = ManagerAgent(default_profile)
-        brief = JobBrief.from_text("Quick Excel clean 1000 rows. Budget $30. Deadline 2 days.", "deadline_test")
+        brief = JobBrief.from_text(
+            "Quick Excel clean 1000 rows. Budget $30. Deadline 2 days.", "deadline_test"
+        )
         job = Job(brief=brief)
         job.decision = CEODecision(job_id=brief.id, go=True, reason="test")
         task_plans = manager.run([job])
         tasks = task_plans[brief.id]
         job_deadline = brief.deadline_days
         for task in tasks:
-            # Task deadline should be within job deadline (allow same day)
-            days_until_task = (task.deadline - task.deadline.replace(hour=0, minute=0, second=0)).days
+            # Task deadline should be within job deadline (allow end of day)
             # More precise: task deadline should not exceed job creation + job_deadline days
             from datetime import datetime, timedelta
+
             max_allowed = datetime.now() + timedelta(days=job_deadline + 1)  # +1 for end of day
-            assert task.deadline <= max_allowed, \
-                f"Task {task.id} deadline {task.deadline} exceeds job deadline ({job_deadline} days)"
+            assert (
+                task.deadline <= max_allowed
+            ), f"Task {task.id} deadline {task.deadline} exceeds job deadline ({job_deadline} days)"
 
 
 # ============================================================
 # DELIVERY AGENT TESTS
 # ============================================================
+
 
 class TestDeliveryAgent:
     """Tests for Delivery Agent"""
@@ -423,7 +557,9 @@ class TestDeliveryAgent:
     def test_data_cleaning_deliverable(self, default_profile):
         """Data cleaning: verify output is actually cleaned."""
         delivery = DeliveryAgent(default_profile)
-        brief = JobBrief.from_text("Clean messy Excel 5000 rows. Budget $40. Deadline 2 days.", "clean_1")
+        brief = JobBrief.from_text(
+            "Clean messy Excel 5000 rows. Budget $40. Deadline 2 days.", "clean_1"
+        )
         job = Job(brief=brief)
         job.decision = CEODecision(job_id=brief.id, go=True, reason="test")
         delivery_result = delivery.run(job)
@@ -436,16 +572,21 @@ class TestDeliveryAgent:
         assert any("clean" in f.lower() for f in delivery_result.files.keys())
         assert any("review" in f.lower() for f in delivery_result.files.keys())
         assert delivery_result.hours_spent > 0
+        # The reported row count must be the one the brief asked about.
+        assert "5,000" in delivery_result.content
+        assert delivery_result.hours_spent == 2.5
 
     def test_landing_page_html_valid(self, default_profile):
         """Landing page: generated HTML must be valid and include sections."""
         delivery = DeliveryAgent(default_profile)
-        brief = JobBrief.from_text("Build 1-page landing page for bakery. Budget $60. Deadline 5 days.", "lp_1")
+        brief = JobBrief.from_text(
+            "Build 1-page landing page for bakery. Budget $60. Deadline 5 days.", "lp_1"
+        )
         job = Job(brief=brief)
         job.decision = CEODecision(job_id=brief.id, go=True, reason="test")
         delivery_result = delivery.run(job)
         # Find HTML file
-        html_files = [f for f in delivery_result.files.keys() if f.endswith('.html')]
+        html_files = [f for f in delivery_result.files.keys() if f.endswith(".html")]
         assert len(html_files) == 1, "Should have exactly one HTML file"
         html_content = delivery_result.files[html_files[0]]
         # Parse HTML - check basic structure
@@ -453,22 +594,29 @@ class TestDeliveryAgent:
         assert "</html>" in html_content.lower()
         assert "viewport" in html_content.lower(), "Missing viewport meta tag"
         assert "hero" in html_content.lower() or "header" in html_content.lower()
-        assert "menu" in html_content.lower() or "product" in html_content.lower() or "service" in html_content.lower()
+        assert (
+            "menu" in html_content.lower()
+            or "product" in html_content.lower()
+            or "service" in html_content.lower()
+        )
         assert "contact" in html_content.lower() or "form" in html_content.lower()
         assert "formspree" in html_content.lower() or "action=" in html_content.lower()
 
     def test_articles_word_count(self, default_profile):
         """Articles: check word count within +/-10%, count of articles, no placeholder text."""
         delivery = DeliveryAgent(default_profile)
-        brief = JobBrief.from_text("Write 5 blog posts 1000 words each on tech. Budget $200. Deadline 10 days.", "blog_1")
+        brief = JobBrief.from_text(
+            "Write 5 blog posts 1000 words each on tech. Budget $200. Deadline 10 days.", "blog_1"
+        )
         job = Job(brief=brief)
         job.decision = CEODecision(job_id=brief.id, go=True, reason="test")
         delivery_result = delivery.run(job)
         # Check content mentions word count
         assert "word" in delivery_result.content.lower()
-        # Check files - should have 5 posts
-        docx_files = [f for f in delivery_result.files.keys() if f.endswith('.docx')]
-        assert len(docx_files) >= 5, f"Expected 5+ docx files, got {len(docx_files)}"
+        # Exactly the requested number of posts, at the requested length.
+        docx_files = [f for f in delivery_result.files.keys() if f.endswith(".docx")]
+        assert len(docx_files) == 5, f"Expected exactly 5 docx files, got {len(docx_files)}"
+        assert "1,000" in delivery_result.content
         # Check no placeholder text
         content_lower = delivery_result.content.lower()
         assert "lorem ipsum" not in content_lower
@@ -477,7 +625,9 @@ class TestDeliveryAgent:
     def test_unknown_job_type_graceful(self, default_profile):
         """Unknown job type must fail gracefully with clear message."""
         delivery = DeliveryAgent(default_profile)
-        brief = JobBrief.from_text("Build a nuclear reactor. Budget $1000000. Deadline 365 days.", "unknown_1")
+        brief = JobBrief.from_text(
+            "Build a nuclear reactor. Budget $1000000. Deadline 365 days.", "unknown_1"
+        )
         job = Job(brief=brief)
         job.decision = CEODecision(job_id=brief.id, go=True, reason="test")
         # Should not crash, should return generic delivery
@@ -485,12 +635,16 @@ class TestDeliveryAgent:
         assert delivery_result is not None
         assert delivery_result.content is not None
         # Should be generic delivery
-        assert "generic" in delivery_result.content.lower() or "work complete" in delivery_result.content.lower()
+        assert (
+            "generic" in delivery_result.content.lower()
+            or "work complete" in delivery_result.content.lower()
+        )
 
 
 # ============================================================
 # QA REVIEWER AGENT TESTS
 # ============================================================
+
 
 class TestQAReviewerAgent:
     """Tests for QA Reviewer Agent"""
@@ -503,11 +657,12 @@ class TestQAReviewerAgent:
         job.decision = CEODecision(job_id=brief.id, go=True, reason="test")
         # Create bad delivery - missing key elements
         from freelancer_agency.models import Delivery
+
         job.delivery = Delivery(
             job_id=brief.id,
             content="I did some work on the file.",
             files={"output.xlsx": "[binary]"},
-            hours_spent=1.0
+            hours_spent=1.0,
         )
         result = qa.run(job)
         assert result.passed is False
@@ -516,20 +671,44 @@ class TestQAReviewerAgent:
         assert any("missing" in n.lower() for n in result.notes)
 
     def test_good_deliverable_passes(self, default_profile):
-        """Good deliverable must PASS."""
+        """A delivery that matches the brief must PASS."""
         qa = QAReviewerAgent(default_profile)
         brief = JobBrief.from_text("Clean Excel 5000 rows. Budget $40. Deadline 2 days.", "qa_2")
         job = Job(brief=brief)
         job.decision = CEODecision(job_id=brief.id, go=True, reason="test")
         from freelancer_agency.models import Delivery
+
         job.delivery = Delivery(
             job_id=brief.id,
-            content="Cleaning complete. Removed duplicates, standardized dates to ISO format, normalized text. Clean sheet has 4200 rows. Review sheet has 50 flagged rows.",
+            content=(
+                "Cleaning complete. Removed duplicates, standardized dates to ISO format, "
+                "normalized text. 5,000 input rows -> 4,200 clean rows. "
+                "Review sheet has 50 flagged rows."
+            ),
             files={"cleaned.xlsx": "[binary]", "review.xlsx": "[binary]"},
-            hours_spent=2.5
+            hours_spent=2.5,
         )
         result = qa.run(job)
-        assert result.passed is True
+        assert result.passed is True, result.notes
+        assert any("5,000" in note for note in result.notes)
+
+    def test_wrong_row_count_fails_qa(self, default_profile):
+        """A delivery that reports the wrong row count must FAIL, not pass."""
+        qa = QAReviewerAgent(default_profile)
+        brief = JobBrief.from_text("Clean Excel 5000 rows. Budget $40. Deadline 2 days.", "qa_2b")
+        job = Job(brief=brief)
+        job.decision = CEODecision(job_id=brief.id, go=True, reason="test")
+        from freelancer_agency.models import Delivery
+
+        job.delivery = Delivery(
+            job_id=brief.id,
+            content="Removed duplicates and standardized dates. Clean sheet has 4,200 rows.",
+            files={"cleaned.xlsx": "[binary]"},
+            hours_spent=1.0,
+        )
+        result = qa.run(job)
+        assert result.passed is False
+        assert any("mismatch" in note.lower() for note in result.notes)
 
     def test_revision_rounds_max_two_free(self, default_profile):
         """After 2 free rounds (revision_count 0, 1), 3rd request (revision_count 2) must be marked as paid."""
@@ -541,7 +720,7 @@ class TestQAReviewerAgent:
             job_id=brief.id,
             content="Cleaning complete. Removed duplicates, standardized dates.",
             files={"cleaned.xlsx": "[binary]"},
-            hours_spent=2.0
+            hours_spent=2.0,
         )
         # Initially 0 revisions - can revise (1st free round)
         assert job.revision_count == 0
@@ -556,28 +735,19 @@ class TestQAReviewerAgent:
         job.revision_count = 3
         assert qa.can_revise(job) is False
 
-    def test_vague_feedback_triggers_specific_request(self, default_profile):
-        """Vague feedback ('make it better') must trigger 'ask for 3 specific points'."""
-        qa = QAReviewerAgent(default_profile)
-        brief = JobBrief.from_text("Clean Excel. Budget $40. Deadline 2 days.", "qa_4")
-        job = Job(brief=brief)
-        job.decision = CEODecision(job_id=brief.id, go=True, reason="test")
-        from freelancer_agency.models import Delivery
-        job.delivery = Delivery(
-            job_id=brief.id,
-            content="Cleaning complete. Removed duplicates, standardized dates.",
-            files={"cleaned.xlsx": "[binary]"},
-            hours_spent=2.0
-        )
-        result = qa.run(job)
-        # The vague feedback handling is in the playbook, not QA
-        # This test ensures QA doesn't crash on vague feedback scenarios
-        assert result is not None
+    def test_vague_feedback_triggers_specific_request(self):
+        """The vague-feedback reply must ask for three concrete changes."""
+        from freelancer_agency.agents import PLAYBOOK_MESSAGES
+
+        message = PLAYBOOK_MESSAGES["F_vague_feedback"].lower()
+        assert "3 specific things" in message
+        assert "e.g." in message, "the reply should show the client the format you need"
 
 
 # ============================================================
 # FINANCE AGENT TESTS
 # ============================================================
+
 
 class TestFinanceAgent:
     """Tests for Finance Agent"""
@@ -586,35 +756,45 @@ class TestFinanceAgent:
         """Effective rate = price / actual hours. Verify 5 cases."""
         finance = FinanceAgent(default_profile)
         test_cases = [
-            (100.0, 10.0, 10.0),   # $100 / 10h = $10/h
-            (50.0, 5.0, 10.0),     # $50 / 5h = $10/h
-            (200.0, 8.0, 25.0),    # $200 / 8h = $25/h
-            (30.0, 2.0, 15.0),     # $30 / 2h = $15/h
-            (60.0, 0.0, float('inf')),  # 0 hours - should handle
+            (100.0, 10.0, 10.0),  # $100 / 10h = $10/h
+            (50.0, 5.0, 10.0),  # $50 / 5h = $10/h
+            (200.0, 8.0, 25.0),  # $200 / 8h = $25/h
+            (30.0, 2.0, 15.0),  # $30 / 2h = $15/h
+            (60.0, 0.0, float("inf")),  # 0 hours - should handle
         ]
         for budget, hours, expected_rate in test_cases:
-            from freelancer_agency.models import Delivery, FinanceEntry
-            job = Job(brief=JobBrief.from_text(f"Test. Budget ${budget}. Deadline 5 days.", "fin_1"))
-            job.delivery = Delivery(job_id=job.brief.id, content="test", files={}, hours_spent=hours)
+            from freelancer_agency.models import Delivery
+
+            job = Job(
+                brief=JobBrief.from_text(f"Test. Budget ${budget}. Deadline 5 days.", "fin_1")
+            )
+            job.delivery = Delivery(
+                job_id=job.brief.id, content="test", files={}, hours_spent=hours
+            )
             entry = finance.run(job)
             if hours == 0:
                 # Should not crash, rate should be very high or handled
                 assert entry.effective_rate >= 0
             else:
-                assert abs(entry.effective_rate - expected_rate) < 0.01, \
-                    f"Rate mismatch: {entry.effective_rate} vs {expected_rate}"
+                assert (
+                    abs(entry.effective_rate - expected_rate) < 0.01
+                ), f"Rate mismatch: {entry.effective_rate} vs {expected_rate}"
 
     def test_verdict_flips_at_floor(self, default_profile):
         """Verdict worth it / not worth it flips correctly around floor."""
         finance = FinanceAgent(default_profile)
         # Above floor
         job1 = Job(brief=JobBrief.from_text("Test. Budget $100. Deadline 5 days.", "fin_2"))
-        job1.delivery = Delivery(job_id=job1.brief.id, content="test", files={}, hours_spent=10.0)  # $10/h
+        job1.delivery = Delivery(
+            job_id=job1.brief.id, content="test", files={}, hours_spent=10.0
+        )  # $10/h
         entry1 = finance.run(job1)
         assert entry1.verdict == "WORTH IT"
         # Below floor
         job2 = Job(brief=JobBrief.from_text("Test. Budget $50. Deadline 5 days.", "fin_3"))
-        job2.delivery = Delivery(job_id=job2.brief.id, content="test", files={}, hours_spent=10.0)  # $5/h
+        job2.delivery = Delivery(
+            job_id=job2.brief.id, content="test", files={}, hours_spent=10.0
+        )  # $5/h
         entry2 = finance.run(job2)
         assert entry2.verdict == "NOT WORTH IT"
 
@@ -623,16 +803,20 @@ class TestFinanceAgent:
         finance = FinanceAgent(default_profile)
         jobs = []
         for i, (budget, hours) in enumerate([(100, 10), (50, 5), (200, 8)]):
-            job = Job(brief=JobBrief.from_text(f"Test. Budget ${budget}. Deadline 5 days.", f"fin_{i}"))
-            job.decision = type('obj', (object,), {'go': True})()
+            job = Job(
+                brief=JobBrief.from_text(f"Test. Budget ${budget}. Deadline 5 days.", f"fin_{i}")
+            )
+            job.decision = type("obj", (object,), {"go": True})()
             job.status = JobStatus.APPROVED  # Must be approved for weekly_summary to count
-            job.delivery = Delivery(job_id=job.brief.id, content="test", files={}, hours_spent=hours)
+            job.delivery = Delivery(
+                job_id=job.brief.id, content="test", files={}, hours_spent=hours
+            )
             finance.run(job)
             jobs.append(job)
         summary = finance.weekly_summary(jobs)
         assert abs(summary["total_hours"] - 23.0) < 0.01
         assert abs(summary["total_income"] - 350.0) < 0.01
-        assert abs(summary["avg_rate"] - (350.0/23.0)) < 0.01
+        assert abs(summary["avg_rate"] - (350.0 / 23.0)) < 0.01
 
     def test_negative_or_missing_price_handled(self, default_profile):
         """Negative or missing price must be handled cleanly."""
@@ -650,6 +834,7 @@ class TestFinanceAgent:
 # DIRECTOR AGENT TESTS
 # ============================================================
 
+
 class TestDirectorAgent:
     """Tests for Director Agent"""
 
@@ -660,18 +845,22 @@ class TestDirectorAgent:
         # Create some completed jobs
         jobs = []
         for i, (budget, hours) in enumerate([(100, 10), (50, 5)]):
-            job = Job(brief=JobBrief.from_text(f"Test. Budget ${budget}. Deadline 5 days.", f"dir_{i}"))
-            job.decision = type('obj', (object,), {'go': True})()
+            job = Job(
+                brief=JobBrief.from_text(f"Test. Budget ${budget}. Deadline 5 days.", f"dir_{i}")
+            )
+            job.decision = type("obj", (object,), {"go": True})()
             job.status = JobStatus.APPROVED
-            job.delivery = Delivery(job_id=job.brief.id, content="test", files={}, hours_spent=hours)
+            job.delivery = Delivery(
+                job_id=job.brief.id, content="test", files={}, hours_spent=hours
+            )
             finance.run(job)
             jobs.append(job)
         report = director.run(jobs, finance)
-        assert hasattr(report, 'what_worked')
-        assert hasattr(report, 'what_failed')
-        assert hasattr(report, 'changes_next_week')
-        assert hasattr(report, 'proposals_to_send')
-        assert hasattr(report, 'monthly_projection')
+        assert hasattr(report, "what_worked")
+        assert hasattr(report, "what_failed")
+        assert hasattr(report, "changes_next_week")
+        assert hasattr(report, "proposals_to_send")
+        assert hasattr(report, "monthly_projection")
         assert isinstance(report.what_worked, list)
         assert isinstance(report.what_failed, list)
         assert isinstance(report.changes_next_week, list)
@@ -684,7 +873,7 @@ class TestDirectorAgent:
         finance = FinanceAgent(default_profile)
         jobs = []
         job = Job(brief=JobBrief.from_text("Test. Budget $100. Deadline 5 days.", "dir_1"))
-        job.decision = type('obj', (object,), {'go': True})()
+        job.decision = type("obj", (object,), {"go": True})()
         job.status = JobStatus.APPROVED
         job.delivery = Delivery(job_id=job.brief.id, content="test", files={}, hours_spent=10.0)
         finance.run(job)
@@ -703,9 +892,10 @@ class TestDirectorAgent:
         assert report.total_hours == 0.0
         assert report.total_income == 0.0
         assert report.avg_effective_rate == 0.0
-        assert not any("nan" in str(v).lower() for v in [
-            report.total_hours, report.total_income, report.avg_effective_rate
-        ])
+        assert not any(
+            "nan" in str(v).lower()
+            for v in [report.total_hours, report.total_income, report.avg_effective_rate]
+        )
 
 
 # ============================================================

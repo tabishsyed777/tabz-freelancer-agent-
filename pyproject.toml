@@ -46,6 +46,8 @@ target-version = ['py39']
 [tool.ruff]
 line-length = 100
 target-version = "py39"
+
+[tool.ruff.lint]
 select = ["E", "F", "I", "W", "UP", "B", "C4", "PTH"]
 ignore = ["E501", "B008"]
 

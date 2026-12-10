@@ -1,7 +1,9 @@
 """Phase 3: Playbook Tests - 14 Scenarios"""
+
 import pytest
-from freelancer_agency.models import Profile
+
 from freelancer_agency.agents import PLAYBOOK_MESSAGES
+from freelancer_agency.models import Profile
 from freelancer_agency.orchestrator import FreelancerAgency, Mode
 
 
@@ -15,7 +17,7 @@ class TestPlaybook:
             services=["data cleaning", "landing pages"],
             hours_per_week=15,
             min_hourly_rate=8.0,
-            tone="simple, clear, professional English"
+            tone="simple, clear, professional English",
         )
 
     def test_all_14_scenarios_exist(self):
@@ -50,18 +52,32 @@ class TestPlaybook:
         """Check messages don't have unfilled placeholders like {name} or None."""
         # These placeholders are EXPECTED to be filled by user
         expected_placeholders = {
-            "{when}", "{file_needed}", "{deadline_confirmed}", "{scope_question}", "{date}",
-            "{price}", "{scope_reduction}", "{days}", "{rate}", "{link}",
-            "{job}", "{extra_time}", "{new_date}", "{realistic_days}", "{tight_days}"
+            "{when}",
+            "{file_needed}",
+            "{deadline_confirmed}",
+            "{scope_question}",
+            "{date}",
+            "{price}",
+            "{scope_reduction}",
+            "{days}",
+            "{rate}",
+            "{link}",
+            "{job}",
+            "{extra_time}",
+            "{new_date}",
+            "{realistic_days}",
+            "{tight_days}",
         }
         for key, msg in PLAYBOOK_MESSAGES.items():
             # Find all {placeholder} patterns
             import re
-            placeholders = set(re.findall(r'\{[^}]+\}', msg))
+
+            placeholders = set(re.findall(r"\{[^}]+\}", msg))
             # All placeholders should be in expected set
             for ph in placeholders:
-                assert ph in expected_placeholders, \
-                    f"Scenario {key}: Unexpected placeholder '{ph}' in message"
+                assert (
+                    ph in expected_placeholders
+                ), f"Scenario {key}: Unexpected placeholder '{ph}' in message"
 
     def test_polite_tone(self):
         """All messages should be polite (no rude language)."""
@@ -77,34 +93,36 @@ class TestPlaybook:
             word_count = len(msg.split())
             assert word_count <= 120, f"Scenario {key}: {word_count} words > 120"
 
-    def test_negotiation_accept_never_below_floor(self, profile):
-        """Negotiation 'accept' reply must NEVER be produced if price falls below rate floor."""
-        # This tests the logic in orchestrator._simulate_won_negotiated
-        # where it calculates min_acceptable = min_rate * hours * 1.1
+    @pytest.mark.parametrize("budget", [45, 120])
+    def test_negotiation_accept_never_below_floor(self, profile, budget):
+        """A negotiated win must still clear the rate floor on the real code path."""
         agency = FreelancerAgency(profile, Mode.FULL_SIMULATION)
-        # Add a job with very low budget
-        brief_text = "Build landing page. Budget $30. Deadline 5 days."
-        agency.add_job_briefs([brief_text])
-        # Run scout and CEO to get decisions
-        scores = agency.scout.run([j.brief for j in agency.jobs])
-        for job in agency.jobs:
-            job.score = scores[job.brief.id]
-        decisions = agency.ceo.run(agency.jobs)
-        
-        # If job is GO, check negotiation logic
-        for job in agency.jobs:
-            if job.decision and job.decision.go:
-                # Simulate negotiation - the orchestrator calculates min_acceptable
-                min_acceptable = profile.min_hourly_rate * 5.0 * 1.1  # 5 hrs estimated
-                assert min_acceptable >= profile.min_hourly_rate * 5.0, \
-                    "Negotiation floor should be at least min_rate * hours"
+        agency.add_job_briefs(
+            [f"Build a landing page for a bakery. Budget ${budget}. Deadline 5 days."]
+        )
+        results = agency.run_full_workflow()
+        job = agency.jobs[0]
+
+        assert results["client_outcomes"][0]["outcome"] == "WON_NEGOTIATED"
+        assert job.finance is not None
+        assert job.finance.effective_rate >= profile.min_hourly_rate
+        assert job.finance.budget <= budget
 
     def test_no_off_platform_requests(self):
         """No message should ask to work off-platform or accept off-platform payment."""
         forbidden = [
-            "whatsapp", "telegram", "skype", "off platform", "off-platform",
-            "direct payment", "bank transfer", "wire transfer", "venmo",
-            "paypal direct", "crypto", "bitcoin"
+            "whatsapp",
+            "telegram",
+            "skype",
+            "off platform",
+            "off-platform",
+            "direct payment",
+            "bank transfer",
+            "wire transfer",
+            "venmo",
+            "paypal direct",
+            "crypto",
+            "bitcoin",
         ]
         for key, msg in PLAYBOOK_MESSAGES.items():
             msg_lower = msg.lower()
@@ -112,8 +130,9 @@ class TestPlaybook:
                 # Exception: L_scam_risky explicitly says "I only work through the platform"
                 if key == "L_scam_risky" and "platform" in word:
                     continue
-                assert word not in msg_lower, \
-                    f"Scenario {key}: Contains off-platform request '{word}'"
+                assert (
+                    word not in msg_lower
+                ), f"Scenario {key}: Contains off-platform request '{word}'"
 
     def test_scam_message_rejects_off_platform(self):
         """L_scam_risky must reject off-platform work."""
@@ -128,8 +147,7 @@ class TestPlaybook:
         for key, msg in PLAYBOOK_MESSAGES.items():
             msg_lower = msg.lower()
             for word in forbidden:
-                assert word not in msg_lower, \
-                    f"Scenario {key}: Asks for upfront payment '{word}'"
+                assert word not in msg_lower, f"Scenario {key}: Asks for upfront payment '{word}'"
 
 
 if __name__ == "__main__":

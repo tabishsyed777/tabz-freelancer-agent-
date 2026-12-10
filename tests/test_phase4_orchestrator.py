@@ -1,9 +1,12 @@
 """Phase 4: Orchestrator Tests - 9 Steps"""
-from tests import PROJECT_ROOT
-import pytest
+
 import json
+
+import pytest
+
 from freelancer_agency.models import Profile
 from freelancer_agency.orchestrator import FreelancerAgency, Mode
+from tests import PROJECT_ROOT
 
 
 class TestOrchestrator:
@@ -16,7 +19,7 @@ class TestOrchestrator:
             services=["data cleaning", "landing pages", "blog writing"],
             hours_per_week=15,
             min_hourly_rate=8.0,
-            tone="simple, clear, professional English"
+            tone="simple, clear, professional English",
         )
 
     @pytest.fixture
@@ -44,11 +47,19 @@ class TestOrchestrator:
         agency = FreelancerAgency(profile, Mode.FULL_SIMULATION)
         agency.add_job_briefs(sample_jobs)
         results = agency.run_full_workflow()
-        
+
         # Check all 9 steps present in results
         expected_keys = [
-            "weekly_goal", "scores", "decisions", "proposals",
-            "task_plans", "delivery_qa", "client_outcomes", "finance", "weekly_report", "next_actions"
+            "weekly_goal",
+            "scores",
+            "decisions",
+            "proposals",
+            "task_plans",
+            "delivery_qa",
+            "client_outcomes",
+            "finance",
+            "weekly_report",
+            "next_actions",
         ]
         for key in expected_keys:
             assert key in results, f"Missing result key: {key}"
@@ -59,12 +70,12 @@ class TestOrchestrator:
         # Job 2: Good job (should be GO)
         jobs = [
             "Write 20 blog posts 1000 words each. Budget $50. Deadline 14 days.",  # ~40hrs, $1.25/hr - rejected
-            "Clean Excel 1000 rows. Budget $50. Deadline 3 days.",                 # Good
+            "Clean Excel 1000 rows. Budget $50. Deadline 3 days.",  # Good
         ]
         agency = FreelancerAgency(profile, Mode.FULL_SIMULATION)
         agency.add_job_briefs(jobs)
         results = agency.run_full_workflow()
-        
+
         # Find rejected job
         rejected_job = None
         go_job = None
@@ -73,20 +84,20 @@ class TestOrchestrator:
                 rejected_job = job
             elif job.decision and job.decision.go:
                 go_job = job
-        
+
         assert rejected_job is not None, "Should have a rejected job"
         assert go_job is not None, "Should have a GO job"
-        
+
         # Rejected job should have no proposal, no delivery, no finance
         assert rejected_job.proposal is None, "Rejected job should have no proposal"
         assert rejected_job.delivery is None, "Rejected job should have no delivery"
         assert rejected_job.finance is None, "Rejected job should have no finance entry"
-        
+
         # GO job should have all
         assert go_job.proposal is not None, "GO job should have proposal"
         assert go_job.delivery is not None, "GO job should have delivery"
         assert go_job.finance is not None, "GO job should have finance entry"
-        
+
         # Finance results should only include GO job
         finance_jobs = results["finance"]["per_job"]
         assert len(finance_jobs) == 1, f"Finance should only have 1 job, has {len(finance_jobs)}"
@@ -96,20 +107,22 @@ class TestOrchestrator:
         agency = FreelancerAgency(profile, Mode.FULL_SIMULATION)
         agency.add_job_briefs(sample_jobs)
         results = agency.run_full_workflow()
-        
+
         outcomes = results["client_outcomes"]
         outcome_types = [o["outcome"] for o in outcomes]
-        
+
         # Should have at least one WON_DIRECT, WON_NEGOTIATED, or NO_REPLY
         # And NO-GO for rejected jobs
-        assert any(o in outcome_types for o in ["WON_DIRECT", "WON_NEGOTIATED", "NO_REPLY"]), \
-            "Should have at least one simulated client outcome"
+        assert any(
+            o in outcome_types for o in ["WON_DIRECT", "WON_NEGOTIATED", "NO_REPLY"]
+        ), "Should have at least one simulated client outcome"
         assert "NO-GO" in outcome_types, "Should have NO-GO for rejected job"
 
     @pytest.mark.parametrize("outcome", ["NO_REPLY", "REJECTED", "WON_DIRECT", "WON_NEGOTIATED"])
     def test_accounting_follows_client_response(self, profile, monkeypatch, outcome):
         agency = FreelancerAgency(profile)
-        job, = agency.add_job_briefs(["Clean Excel 5000 rows. Budget $100. Deadline 5 days."])
+        (job,) = agency.add_job_briefs(["Clean Excel 5000 rows. Budget $100. Deadline 5 days."])
+
         def client_response(candidate, index):
             assert candidate is job and index == 0
             assert job.delivery is None and job.finance is None
@@ -133,47 +146,63 @@ class TestOrchestrator:
         agency = FreelancerAgency(profile, Mode.REAL)
         agency.add_job_briefs(sample_jobs)
         results = agency.run_full_workflow()
-        
+
         # Should have playbook, not simulated outcomes
         assert "client_outcomes" in results
         outcomes = results["client_outcomes"]
         # In real mode, outcomes should be the playbook dict
         assert isinstance(outcomes, dict), "Real mode should return playbook dict"
-        
+
         # Should NOT have simulated client messages
-        for job_id, data in outcomes.items():
+        for _job_id, data in outcomes.items():
             assert "scenarios" in data, "Playbook should have scenarios"
             assert "job_title" in data, "Playbook should have job_title"
             # No simulated client messages
             assert "client_messages" not in data, "Real mode should not simulate clients"
 
     def test_4_5_no_network_calls(self, profile, sample_jobs):
-        """4.5 Confirm no network, email, or API calls in codebase."""
-        # Search the entire codebase for network-related imports/calls
-        # Exclude false positives like "email" in HTML forms or "emails" in data descriptions
-        import subprocess
-        result = subprocess.run(
-            ["grep", "-r", "--include=*.py", 
-             "-E", "import requests|from requests|import urllib|import httpx|import aiohttp|import smtplib|import socket|http.client|urllib.request|urllib.parse",
-             "freelancer_agency/"],
-            capture_output=True, text=True,
-            cwd=PROJECT_ROOT
-        )
-        # Should find no matches (empty stdout)
-        output = result.stdout.strip()
-        lines = [l for l in output.split('\n') if l.strip() and not l.strip().startswith('#')]
-        assert len(lines) == 0, f"Found network-related imports: {lines}"
+        """4.5 No module in the package can reach the network (parsed, not grepped)."""
+        import ast
+
+        forbidden = {
+            "requests",
+            "urllib",
+            "httpx",
+            "aiohttp",
+            "smtplib",
+            "socket",
+            "http",
+            "ftplib",
+            "telnetlib",
+            "websocket",
+        }
+        offenders = []
+        for path in sorted((PROJECT_ROOT / "freelancer_agency").glob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    modules = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    modules = [node.module or ""]
+                else:
+                    continue
+                for module in modules:
+                    root = module.split(".")[0]
+                    if root in forbidden:
+                        offenders.append(f"{path.name}: {module}")
+
+        assert not offenders, f"Found network-related imports: {offenders}"
 
     def test_4_6_deterministic_output(self, profile, sample_jobs):
         """4.6 Run same input twice - output should be identical (deterministic)."""
         agency1 = FreelancerAgency(profile, Mode.FULL_SIMULATION)
         agency1.add_job_briefs(sample_jobs)
         results1 = agency1.run_full_workflow()
-        
+
         agency2 = FreelancerAgency(profile, Mode.FULL_SIMULATION)
         agency2.add_job_briefs(sample_jobs)
         results2 = agency2.run_full_workflow()
-        
+
         # Compare key deterministic parts (scores, decisions, proposals, task_plans, finance)
         # Client outcomes may vary due to simulation logic based on job order
         # Task plans have non-deterministic deadlines (based on datetime.now()), so compare only structure
@@ -183,10 +212,11 @@ class TestOrchestrator:
                 if isinstance(obj, (list, dict)):
                     return json.dumps(obj, sort_keys=True, default=str)
                 return str(obj)
-            
-            assert serialize(results1[key]) == serialize(results2[key]), \
-                f"Non-deterministic output in {key}"
-        
+
+            assert serialize(results1[key]) == serialize(
+                results2[key]
+            ), f"Non-deterministic output in {key}"
+
         # For task_plans, compare structure but ignore exact deadline timestamps
         # task_plans is a list of dicts with job_id and tasks
         tasks1 = results1["task_plans"]
@@ -208,8 +238,8 @@ class TestOrchestrator:
         jobs = ["Do something. Deadline 5 days."]  # No budget
         agency = FreelancerAgency(profile, Mode.FULL_SIMULATION)
         agency.add_job_briefs(jobs)
-        results = agency.run_full_workflow()
-        
+        agency.run_full_workflow()
+
         # Should handle gracefully - budget will be 0
         job = agency.jobs[0]
         assert job.brief.budget == 0.0

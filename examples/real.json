@@ -66,12 +66,12 @@
   "proposals": [
     {
       "job_id": "job_2",
-      "content": "Hi, I can clean your sheet today \u2014 remove duplicates, standardize dates/formatting, fix formulas, and return a tidy file. I work in Excel daily (Python/pandas for heavy lifts).\n\nPlan: 1) Quick audit, 2) De-dupe & normalize, 3) Validate counts, 4) Deliver clean .xlsx.\n\nPrice: $40 flat. Timeline: 24\u201348 hrs from your go-ahead.\n\nPlease share a sample so I can confirm scope. Thanks!",
+      "content": "Hi, I can clean your spreadsheet (5,000 rows) \u2014 remove duplicates, standardize dates and formatting, fix formulas, and return a tidy file (Excel formulas, plus a script for the heavy passes).\n\nPlan: 1) Quick audit, 2) De-dupe & normalize, 3) Validate counts, 4) Deliver clean .xlsx.\n\nPrice: $40 flat. Timeline: 24\u201348 hours from your go-ahead.\n\nPlease share a 20-row sample so I can confirm scope. Thanks!",
       "questions": [
         "Can you share a 20-row sample so I can see the exact issues?",
         "Should I delete or flag rows with missing critical fields?"
       ],
-      "word_count": 62
+      "word_count": 66
     },
     {
       "job_id": "job_3",
